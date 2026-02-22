@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Семейный чат (с видео)</title>
+    <style>
+        /* Стили полностью как в предыдущей версии (оставляем без изменений) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background: #e7ebf0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 95vh;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .header {
+            background: #ffffff;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e9ecef;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .header h2 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #1c1e21;
+            margin: 0;
+        }
+        .logout-btn {
+            background: #f0f2f5;
+            border: none;
+            color: #1c1e21;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .logout-btn:hover {
+            background: #e2e5e9;
+        }
+        .login-form {
+            max-width: 350px;
+            margin: auto;
+            padding: 30px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .login-form h3 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: #1c1e21;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .login-form input {
+            padding: 14px 18px;
+            border: 1px solid #e9ecef;
+            border-radius: 30px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .login-form input:focus {
+            border-color: #40a7e3;
+        }
+        .login-form button {
+            background: #40a7e3;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .login-form button:hover {
+            background: #2e8fc7;
+        }
+        .error-message {
+            color: #e53e3e;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #e7ebf0;
+            overflow: hidden;
+        }
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .message {
+            display: flex;
+            align-items: flex-end;
+            max-width: 80%;
+        }
+        .message.own {
+            align-self: flex-end;
+        }
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #40a7e3;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .own .avatar {
+            display: none;
+        }
+        .bubble {
+            background: white;
+            border-radius: 18px 18px 18px 4px;
+            padding: 8px 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            word-wrap: break-word;
+            max-width: 100%;
+        }
+        .own .bubble {
+            background: #efffde;
+            border-radius: 18px 18px 4px 18px;
+        }
+        .message-author {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #40a7e3;
+            margin-bottom: 4px;
+        }
+        .message-text {
+            font-size: 0.95rem;
+            color: #1c1e21;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        .message-image, .message-video {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 12px;
+            margin-top: 6px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+        }
+        .message-video {
+            background: #000;
+        }
+        .message-time {
+            font-size: 0.7rem;
+            color: #8e959f;
+            text-align: right;
+            margin-top: 4px;
+        }
+        .input-area {
+            background: white;
+            padding: 12px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            border-top: 1px solid #e9ecef;
+        }
+        .attach-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            line-height: 1;
+            color: #40a7e3;
+            cursor: pointer;
+            padding: 0 5px;
+            transition: opacity 0.2s;
+        }
+        .attach-btn:hover {
+            opacity: 0.7;
+        }
+        textarea {
+            flex: 1;
+            border: none;
+            border-radius: 25px;
+            background: #f0f2f5;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            resize: none;
+            max-height: 120px;
+            outline: none;
+            font-family: inherit;
+        }
+        .send-btn {
+            background: #40a7e3;
+            border: none;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover {
+            background: #2e8fc7;
+        }
+        #mediaInput {
+            display: none;
+        }
+        .preview-container {
+            padding: 0 20px 10px;
+            display: none;
+        }
+        .preview-image, .preview-video {
+            max-width: 60px;
+            max-height: 60px;
+            border-radius: 8px;
+            border: 2px solid #40a7e3;
+            object-fit: cover;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .status-message {
+            font-size: 0.8rem;
+            color: #666;
+            padding: 0 20px 5px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <h2>📱 Семейный чат</h2>
+            <button id="logoutBtn" class="logout-btn hidden">Выйти</button>
+        </div>
+
+        <div id="loginBlock" class="login-form">
+            <h3>Вход</h3>
+            <input type="text" id="loginName" placeholder="Ваше имя (например, Папа)" value="">
+            <input type="password" id="loginPassword" placeholder="Пароль">
+            <button id="loginBtn">Войти</button>
+            <div id="loginError" class="error-message"></div>
+        </div>
+
+        <div id="chatBlock" class="chat-main hidden">
+            <div id="messages" class="messages-area"></div>
+            <div class="input-area">
+                <label for="mediaInput" class="attach-btn" title="Прикрепить фото или видео">📎</label>
+                <input type="file" id="mediaInput" accept="image/*,video/*">
+                <textarea id="messageText" placeholder="Сообщение..." rows="1"></textarea>
+                <button id="sendBtn" class="send-btn">➤</button>
+            </div>
+            <div id="previewContainer" class="preview-container"></div>
+            <div id="uploadStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+    <script>
+        (function() {
+            // Конфигурация Firebase (ваши данные)
+            const firebaseConfig = {
+                apiKey: "AIzaSyAVvdnkE6DvvFTeogcAWMb_5w-528LRsC0",
+                authDomain: "family-chat67.firebaseapp.com",
+                databaseURL: "https://family-chat67-default-rtdb.firebaseio.com/",
+                projectId: "family-chat67",
+                storageBucket: "family-chat67.firebasestorage.app",
+                messagingSenderId: "870364344256",
+                appId: "1:870364344256:web:5fce4ca17d23fb08fde225"
+            };
+
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.database();
+            const messagesRef = db.ref('messages');
+
+            const FAMILY_PASSWORD = 'Factorio';
+            const USER_KEY = 'current_user';
+
+            // Максимальный размер файла в байтах (5 МБ)
+            const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+            let currentUser = null;
+            let selectedMediaType = null; // 'photo' или 'video'
+            let selectedMediaDataURL = null;
+            let isSending = false; // флаг для блокировки повторной отправки
+
+            // Элементы DOM
+            const loginBlock = document.getElementById('loginBlock');
+            const chatBlock = document.getElementById('chatBlock');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginName = document.getElementById('loginName');
+            const loginPassword = document.getElementById('loginPassword');
+            const loginBtn = document.getElementById('loginBtn');
+            const loginError = document.getElementById('loginError');
+            const messagesDiv = document.getElementById('messages');
+            const messageText = document.getElementById('messageText');
+            const sendBtn = document.getElementById('sendBtn');
+            const mediaInput = document.getElementById('mediaInput');
+            const previewContainer = document.getElementById('previewContainer');
+            const uploadStatus = document.getElementById('uploadStatus');
+
+            // --- Авто resize textarea ---
+            messageText.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+
+            // --- Проверка сессии ---
+            function checkSession() {
+                const savedUser = localStorage.getItem(USER_KEY);
+                if (savedUser) {
+                    currentUser = savedUser;
+                    showChat();
+                } else {
+                    showLogin();
+                }
+            }
+
+            function showLogin() {
+                loginBlock.classList.remove('hidden');
+                chatBlock.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                currentUser = null;
+            }
+
+            function showChat() {
+                loginBlock.classList.add('hidden');
+                chatBlock.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                messageText.value = '';
+                clearMediaPreview();
+                listenForMessages();
+            }
+
+            function clearMediaPreview() {
+                selectedMediaType = null;
+                selectedMediaDataURL = null;
+                mediaInput.value = '';
+                previewContainer.innerHTML = '';
+                previewContainer.style.display = 'none';
+                uploadStatus.textContent = '';
+            }
+
+            // --- Слушаем новые сообщения ---
+            function listenForMessages() {
+                messagesRef.off();
+                messagesRef.limitToLast(200).on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (!data) {
+                        messagesDiv.innerHTML = '';
+                        return;
+                    }
+                    const messagesArray = Object.entries(data).map(([id, msg]) => ({
+                        id,
+                        ...msg
+                    })).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    renderMessages(messagesArray);
+                });
+            }
+
+            // --- Отрисовка сообщений (Telegram‑стиль) ---
+            function renderMessages(messages) {
+                messagesDiv.innerHTML = '';
+                messages.forEach(msg => {
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = 'message';
+                    const isOwn = msg.author === currentUser;
+                    if (isOwn) {
+                        msgDiv.classList.add('own');
+                    }
+
+                    const avatarDiv = document.createElement('div');
+                    avatarDiv.className = 'avatar';
+                    avatarDiv.textContent = msg.author ? msg.author.charAt(0).toUpperCase() : '?';
+
+                    const bubbleDiv = document.createElement('div');
+                    bubbleDiv.className = 'bubble';
+
+                    if (!isOwn) {
+                        const authorSpan = document.createElement('div');
+                        authorSpan.className = 'message-author';
+                        authorSpan.textContent = msg.author;
+                        bubbleDiv.appendChild(authorSpan);
+                    }
+
+                    if (msg.text && msg.text.trim()) {
+                        const textDiv = document.createElement('div');
+                        textDiv.className = 'message-text';
+                        textDiv.textContent = msg.text;
+                        bubbleDiv.appendChild(textDiv);
+                    }
+
+                    if (msg.photo) {
+                        const img = document.createElement('img');
+                        img.className = 'message-image';
+                        img.src = msg.photo;
+                        img.alt = 'Фото';
+                        img.addEventListener('click', () => window.open(msg.photo));
+                        bubbleDiv.appendChild(img);
+                    }
+
+                    if (msg.video) {
+                        const video = document.createElement('video');
+                        video.className = 'message-video';
+                        video.src = msg.video;
+                        video.controls = true;
+                        video.preload = 'metadata';
+                        video.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            if (video.paused) video.play();
+                            else video.pause();
+                        });
+                        bubbleDiv.appendChild(video);
+                    }
+
+                    const timeSpan = document.createElement('div');
+                    timeSpan.className = 'message-time';
+                    if (msg.timestamp) {
+                        const date = new Date(msg.timestamp);
+                        timeSpan.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    }
+                    bubbleDiv.appendChild(timeSpan);
+
+                    if (isOwn) {
+                        msgDiv.appendChild(bubbleDiv);
+                    } else {
+                        msgDiv.appendChild(avatarDiv);
+                        msgDiv.appendChild(bubbleDiv);
+                    }
+
+                    messagesDiv.appendChild(msgDiv);
+                });
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            // --- Отправка сообщения в Firebase (с обработкой ошибок) ---
+            function sendMessage(text, mediaType, mediaDataURL) {
+                if (!currentUser || isSending) return;
+                if (!text.trim() && !mediaDataURL) return;
+
+                isSending = true;
+                sendBtn.disabled = true; // блокируем кнопку отправки
+                uploadStatus.textContent = '⏳ Отправка...';
+
+                const newMessage = {
+                    author: currentUser,
+                    text: text.trim() || '',
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                };
+
+                if (mediaType === 'photo') {
+                    newMessage.photo = mediaDataURL;
+                } else if (mediaType === 'video') {
+                    newMessage.video = mediaDataURL;
+                }
+
+                messagesRef.push(newMessage)
+                    .then(() => {
+                        // Успешно отправлено
+                        messageText.value = '';
+                        messageText.style.height = 'auto';
+                        clearMediaPreview();
+                        uploadStatus.textContent = '';
+                    })
+                    .catch((error) => {
+                        console.error('Ошибка Firebase:', error);
+                        uploadStatus.textContent = '❌ Ошибка: ' + error.message;
+                        // Возвращаем возможность отправки, но данные не очищаем
+                    })
+                    .finally(() => {
+                        isSending = false;
+                        sendBtn.disabled = false;
+                        updateSendButton(); // дополнительная проверка
+                    });
+            }
+
+            // --- Обновление состояния кнопки отправки ---
+            function updateSendButton() {
+                const hasText = messageText.value.trim() !== '';
+                const hasMedia = !!selectedMediaDataURL;
+                sendBtn.disabled = isSending || (!hasText && !hasMedia);
+            }
+
+            messageText.addEventListener('input', updateSendButton);
+
+            // --- Обработка выбора фото или видео с проверкой размера ---
+            mediaInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) {
+                    clearMediaPreview();
+                    updateSendButton();
+                    return;
+                }
+
+                // Проверка размера файла
+                if (file.size > MAX_FILE_SIZE) {
+                    alert(`Файл слишком большой. Максимальный размер — 5 МБ. (${(file.size / 1024 / 1024).toFixed(2)} МБ)`);
+                    clearMediaPreview();
+                    updateSendButton();
+                    return;
+                }
+
+                const fileType = file.type;
+                let mediaType = null;
+                if (fileType.startsWith('image/')) {
+                    mediaType = 'photo';
+                } else if (fileType.startsWith('video/')) {
+                    mediaType = 'video';
+                } else {
+                    alert('Пожалуйста, выберите изображение или видео.');
+                    clearMediaPreview();
+                    updateSendButton();
+                    return;
+                }
+
+                uploadStatus.textContent = '⏳ Чтение файла...';
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    selectedMediaType = mediaType;
+                    selectedMediaDataURL = event.target.result;
+
+                    previewContainer.innerHTML = '';
+                    let previewElement;
+                    if (mediaType === 'photo') {
+                        previewElement = document.createElement('img');
+                        previewElement.className = 'preview-image';
+                        previewElement.src = selectedMediaDataURL;
+                    } else {
+                        previewElement = document.createElement('video');
+                        previewElement.className = 'preview-video';
+                        previewElement.src = selectedMediaDataURL;
+                        previewElement.controls = true;
+                        previewElement.muted = true;
+                        previewElement.preload = 'metadata';
+                    }
+                    previewContainer.appendChild(previewElement);
+                    previewContainer.style.display = 'block';
+                    uploadStatus.textContent = '';
+                    updateSendButton();
+                };
+                reader.onerror = function() {
+                    uploadStatus.textContent = '❌ Ошибка чтения файла';
+                    clearMediaPreview();
+                    updateSendButton();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // --- Отправка по кнопке или Enter ---
+            function handleSend() {
+                const text = messageText.value;
+                if (!text.trim() && !selectedMediaDataURL) return;
+                if (isSending) return;
+                sendMessage(text, selectedMediaType, selectedMediaDataURL);
+            }
+
+            messageText.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+
+            sendBtn.addEventListener('click', handleSend);
+
+            // --- Вход ---
+            loginBtn.addEventListener('click', function() {
+                const name = loginName.value.trim();
+                const password = loginPassword.value.trim();
+                if (!name) {
+                    loginError.textContent = 'Введите имя';
+                    return;
+                }
+                if (password !== FAMILY_PASSWORD) {
+                    loginError.textContent = 'Неверный пароль';
+                    return;
+                }
+                currentUser = name;
+                localStorage.setItem(USER_KEY, name);
+                showChat();
+                loginError.textContent = '';
+                loginPassword.value = '';
+            });
+
+            // --- Выход ---
+            logoutBtn.addEventListener('click', function() {
+                localStorage.removeItem(USER_KEY);
+                messagesRef.off();
+                showLogin();
+            });
+
+            // Старт
+            checkSession();
+        })();
+    </script>
+</body>
+</html>
